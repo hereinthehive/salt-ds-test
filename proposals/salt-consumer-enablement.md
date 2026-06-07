@@ -375,7 +375,56 @@ fragmentation are not measurably hurting consumers, do not proceed to Phase 1.
 
 ---
 
-## 12. What success looks like
+## 12. North star: generation as the payoff
+
+This section is a **vision, not a v1 commitment.** It describes what the
+deterministic core (§7.3, §7.2) and the grounded knowledge layer (§7.1) ultimately
+build *toward* — and it depends on the contingent, governance-gated AI layer, so it
+is firmly a Phase 2+ direction.
+
+**The thesis:** a grounded, on-network design-system intelligence that keeps
+consumption **correct**, answers **reliably**, and **generates correct-by-construction
+patterns and screens** from our own tokens, components, and patterns.
+
+The three layers reinforce each other:
+
+- The **knowledge layer** becomes the *spec the generator composes from*, not just a
+  Q&A surface.
+- **Generation** is the high-leverage output — assembling a pattern or screen, not
+  just answering "how do I use this component."
+- The **deterministic floor** earns a second job as the **verifier** that makes
+  generation trustworthy.
+
+**The move that makes it credible — generate → verify.** The model assembles from the
+sanctioned palette; the lint/token/type gates **deterministically reject** anything
+invalid; it regenerates until it passes. The same gates that make consumption correct
+are what make generation safe. Generated output then flows through the *existing* CI
+and review controls — which is exactly why this fits a locked-down environment.
+
+**Why it is defensible and governance-acceptable.** Unlike a generic assistant that
+emits arbitrary, off-system code and ships IP to do it, this generates **only from our
+sanctioned components, patterns, and tokens, on-network**, with output verifiable by
+existing controls. It is "AI that assembles *our* design system correctly," not "AI
+that writes React."
+
+**Caveats that keep it honest:**
+
+- **Sits on the contingent layer.** Generation needs the sanctioned assistant +
+  grounding; the static-artifact grounding fallback matters even more here.
+- **Validity is not fidelity.** It produces valid, on-brand, plausible screens — a
+  *first draft in seconds*, not a replacement for design intent. The human still
+  drives intent and judgment.
+- **Generate from patterns, not primitives.** Assembling from known-good in-repo
+  patterns is far more reliable than composing raw components — another reason owning
+  the patterns matters.
+
+**The flywheel:** better source-of-truth and verifiers → more trustworthy generation
+→ more adoption → generation/query logs reveal which patterns to build next → which
+improves the source of truth. Compounding, and powered only by our own usage signal.
+
+---
+
+## 13. What success looks like
 
 - Assistants stop inventing Salt props/tokens; consumers trust the answers.
 - Hardcoded values and deprecated props decline in new code (lint signal).
