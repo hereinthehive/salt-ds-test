@@ -77,6 +77,18 @@ Two consequences shape everything below:
   on their repos). Anything requiring fleet-wide scanning or fan-out is explicitly
   out of scope for now.
 
+### What we own today (settled context)
+
+- **Figma component library** — ours, and it mirrors the code (authoritative
+  direction when the two disagree is still to be decided — see §10).
+- **Patterns** — ours, co-located with the code in the same repo. The knowledge
+  layer can derive them directly from assets we control.
+- **Tokens** — kept in sync **manually** between Figma Variables and CSS custom
+  properties. Not ideal, but it has worked so far (see §7.2 for the proposed safety net).
+- **Documentation lives in three places** — Figma, Confluence, and our own docs
+  platform. This fragmentation is itself a consumer-reliability problem (three homes
+  can give three answers) and shapes the knowledge layer's design (§7.1).
+
 ---
 
 ## 4. The need
@@ -164,6 +176,9 @@ highest-leverage, lowest-glamour gap we found.
    generated per-tool from one source.
 5. **Meet people where they work.** IDE, Figma, and chat — each a first-class surface.
 6. **Earn each tier.** Ship the smallest valuable slice; let evidence justify the next.
+7. **Single source, many views.** The knowledge layer is the *source of truth*;
+   documentation surfaces render *from* it. We must never become another place to
+   look — that would worsen the very fragmentation we are trying to fix.
 
 ---
 
@@ -183,17 +198,34 @@ hallucinating and start answering correctly.
   composition), tokens (search: "what token for a primary-action background").
 - **Its query log is a quiet product** — an ethical, access-free read on discovery
   gaps and unmet needs, with no app scanning required.
+- **Source, not a fourth doc home.** Our docs already live in three places (Figma,
+  Confluence, our docs platform), which can give three different answers. The
+  knowledge layer must be the single source those surfaces render *from*, not a new
+  peer alongside them. Minimally, one existing home is designated canonical and
+  feeds it.
+- **Derived from assets we control** — code (types/props), the in-repo patterns, and
+  the Figma library — so currency is structural rather than hand-maintained.
 
-*Why first: it is the only capability both personas independently asked for, and it
-is what makes grounded chat safe.*
+*Why first: it is the only capability both personas independently asked for, it is
+what makes grounded chat safe, and it is our lever to rationalise the documentation
+sprawl rather than add to it.*
 
-### 7.2 Token parity bridge (owned)
+### 7.2 Token parity safety net (drift detection)
 
-A guaranteed correspondence between **Figma tokens and code tokens** — same names,
-same values, across light/dark/density — with a named owner and a drift check.
+Today, **Figma Variables and CSS custom properties are kept in sync manually** —
+imperfect, but it has worked. We do **not** propose re-platforming that process
+(e.g. to a full Tokens Studio / Style Dictionary pipeline) as a v1 requirement.
+Instead, add an **automated drift detector**: a check that diffs Figma Variables
+against the CSS custom properties and flags divergence.
 
-*Why: it is the shared language between design and engineering, and it is what makes
-the token lint rules and token search meaningful. Currently unowned.*
+- Keeps the working manual process; adds the safety the manual process lacks.
+- Is also what lets the knowledge layer (§7.1) *trust* its token data.
+- Forces one decision: **which side is authoritative for token values — CSS or
+  Figma?** The detector reports drift against that authority. (See §10.)
+
+*Why: tokens are the shared language between design and engineering, and the stakes
+on their accuracy rise the moment an assistant starts grounding token answers.
+Full sync automation can be a later phase if the drift detector shows it is needed.*
 
 ### 7.3 Salt lint pack (consistency backbone)
 
@@ -267,9 +299,9 @@ Confirm the pain cheaply with whatever signal is available (issues, support them
 any accessible usage proxies). Greenlight or kill the rest.
 
 **Phase 1 — v1 core.**
-7.1 Knowledge layer (IDE + chat first) · 7.2 Token parity bridge · 7.3 Lint pack
-(warn-first, incremental). This is the coherent shippable product and depends on no
-app access.
+7.1 Knowledge layer (IDE + chat first) · 7.2 Token parity drift detector · 7.3 Lint
+pack (warn-first, incremental). This is the coherent shippable product and depends on
+no app access.
 
 **Phase 2 — Reach and roles.**
 7.1 surfaced in Figma · 7.4 skills + upgrade codemods · 7.5 designer support ·
@@ -283,15 +315,47 @@ the Analyst/insight tier.
 
 ## 10. Open questions / decisions needed
 
-1. **Delivery model:** pinned package (reproducible, offline CI) vs hosted service
-   (always-current) vs hybrid? Leaning pinned for lint/tokens, hosted for knowledge —
-   not yet decided.
-2. **App access:** how much read/write do we actually have across consuming apps?
-   This gates anything push-shaped.
-3. **Token parity ownership:** who owns the Figma↔code bridge, and where does the
-   drift check live?
-4. **Designer surface:** which Figma integration path, and who owns Figma-kit currency?
-5. **Fidelity:** how far do we take handoff-carries-intent, and when?
+### Settled (now context, see §3)
+
+- We own the Figma component library (mirrors code) and the in-repo patterns.
+- Token sync is currently manual and has worked; the proposal adds a drift detector
+  rather than re-platforming it (§7.2).
+- Documentation lives in three homes (Figma, Confluence, our docs platform).
+
+### Blocking — resolve before/at the start of Phase 1
+
+1. **Build vs buy.** Is token parity better solved by adopting existing tooling
+   (Tokens Studio / Style Dictionary) than building? And should the knowledge layer
+   be ours at all, or contributed upstream / awaited from Salt? Either answer can
+   reshape Phase 1.
+2. **Who owns and maintains this?** A named owner/team — without one it does not ship.
+3. **Canonical documentation home.** Which of the three is the source of truth today,
+   and do they already disagree? Required before the knowledge layer can render from one.
+4. **Authoritative direction.** Code or Figma — for components *and* for token values?
+   The knowledge layer and the drift detector both need this answer.
+
+### To resolve during Phase 1 / before Phase 2
+
+5. **Delivery model:** pinned package (reproducible, offline CI) vs hosted service
+   (always-current) vs hybrid. Leaning pinned for lint/tokens, hosted for knowledge.
+6. **App access:** how much read/write do we actually have across consuming apps?
+   Gates anything push-shaped (kept out of v1 regardless).
+7. **Knowledge layer data source:** auto-derived from types/source/changesets vs
+   curated, and how many consumer **versions** we serve and how far back.
+8. **Designer surface:** which Figma integration path for surfacing the knowledge layer.
+9. **Automate token sync later?** Only if the drift detector shows the manual process
+   is failing at scale.
+10. **Query-log governance:** retention, consent, and who sees it.
+11. **Fidelity:** how far we take handoff-carries-intent, and when.
+
+### Phase 0 validation — method and kill criterion
+
+Validation must be concrete enough to **stop** the project, not just bless it.
+Proposed method: sample recent component/token questions across the three doc homes
+and a sample of consumer code/PRs we *can* see, plus any support-channel themes, to
+measure (a) how often assistants/people get Salt facts wrong today and (b) how often
+the three doc homes disagree. **Kill criterion:** if grounded answers and doc
+fragmentation are not measurably hurting consumers, do not proceed to Phase 1.
 
 ---
 
@@ -303,7 +367,9 @@ the Analyst/insight tier.
 | Lint noise → instant disable | Warn-first, flag-only-changed, easy suppression |
 | Tool lags Salt releases | Knowledge/kit currency owned and automated; version-matching throughout |
 | Designer remains an afterthought | Designer support promoted to first-class (§7.5) |
-| Drift starts upstream of code | Token parity bridge + (later) handoff fidelity |
+| Drift starts upstream of code | Token parity drift detector + (later) handoff fidelity |
+| Becoming a fourth doc surface | Knowledge layer is the *source*; existing docs render from it (§6 principle 7, §7.1) |
+| Manual token sync silently drifts | Automated drift detector against a designated authoritative side (§7.2) |
 | Over-engineering / abandonment | Phased, evidence-gated; speculative tiers explicitly deferred |
 | Mixed assistant estate | Portable layers (MCP, lint); per-tool instruction generation |
 
